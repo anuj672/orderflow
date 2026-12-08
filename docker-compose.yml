@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: orderflow-db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: orderflow
+      POSTGRES_USER: orderflow_admin
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+
+    ports:
+      - "127.0.0.1:5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - database_network
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orderflow_admin -d orderflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: orderflow-api:1.0.0
+    restart: unless-stopped
+
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: orderflow
+      DB_USER: orderflow_admin
+      DB_PASSWORD: ${DB_PASSWORD}
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    networks:
+      - database_network
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+    mem_limit: 512m
+    cpus: 1.0
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres_data:
+
+networks:
+  database_network:
+    driver: bridge
