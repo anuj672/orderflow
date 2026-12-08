@@ -48,7 +48,7 @@ pipeline {
                         --network "$TEST_PROJECT" \
                         -e POSTGRES_DB=orderflow \
                         -e POSTGRES_USER=orderflow_admin \
-                        -e POSTGRES_PASSWORD \
+                        -e POSTGRES_PASSWORD="$DB_PASSWORD" \
                         postgres:16
 
                     for i in $(seq 1 30); do
