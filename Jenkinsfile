@@ -42,7 +42,7 @@ pipeline {
             steps {
                 sh '''
                     docker network create "$TEST_PROJECT"
-
+                    set +x
                     docker run -d \
                         --name orderflow-test-db \
                         --network "$TEST_PROJECT" \
